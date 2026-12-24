@@ -1,5 +1,29 @@
 import * as THREE from 'three';
-import { loadGlbModel } from './glbLoader.js?v=11';
+import { loadGlbModel } from './glbLoader.js?v=12';
+
+function createCrackerTexture() {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#d92c3f';
+  ctx.fillRect(0, 0, 64, 64);
+  ctx.fillStyle = '#ffd36e';
+  for (let i = -64; i < 128; i += 20) {
+    ctx.beginPath();
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i + 8, 0);
+    ctx.lineTo(i - 20, 64);
+    ctx.lineTo(i - 28, 64);
+    ctx.closePath();
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
 
 function createGlowTexture() {
   const c = document.createElement('canvas');
@@ -218,6 +242,71 @@ export function createStationsAndMuseum(scene) {
   const fountains = [];
   const lotusPetals = [];
   const glowTex = createGlowTexture();
+  const crackerTex = createCrackerTexture();
+  const crackerMat = new THREE.MeshStandardMaterial({ map: crackerTex, roughness: 0.45 });
+
+  function createRocketModel(accentColor) {
+    const g = new THREE.Group();
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.72, 12), crackerMat);
+    tube.position.y = 0.36;
+    const nose = new THREE.Mesh(
+      new THREE.ConeGeometry(0.13, 0.3, 12),
+      new THREE.MeshStandardMaterial({ color: accentColor, metalness: 0.4, roughness: 0.3 })
+    );
+    nose.position.y = 0.87;
+    const stick = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.018, 0.018, 0.85, 6),
+      new THREE.MeshStandardMaterial({ color: 0xa16207 })
+    );
+    stick.position.set(0.09, -0.1, 0);
+    const ember = new THREE.Mesh(
+      new THREE.SphereGeometry(0.11, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xfff3b0 })
+    );
+    ember.position.y = -0.02;
+    g.add(tube, nose, stick, ember);
+    return g;
+  }
+
+  function createAnarModel() {
+    const g = new THREE.Group();
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.62, 14), crackerMat);
+    cone.position.y = 0.31;
+    const rim = new THREE.Mesh(
+      new THREE.TorusGeometry(0.26, 0.035, 8, 16),
+      new THREE.MeshStandardMaterial({ color: 0xffd36e, metalness: 0.6 })
+    );
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = 0.03;
+    const tip = new THREE.Mesh(
+      new THREE.SphereGeometry(0.07, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xfff3b0 })
+    );
+    tip.position.y = 0.63;
+    g.add(cone, rim, tip);
+    return g;
+  }
+
+  // Decorative 3D Firecracker Crate & Rockets at the Fireworks Station (-1, 10)
+  const fwCrate = new THREE.Group();
+  fwCrate.position.set(0.9, 0, 10.6);
+  const crateBox = new THREE.Mesh(
+    new THREE.BoxGeometry(0.85, 0.45, 0.65),
+    new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.85 })
+  );
+  crateBox.position.y = 0.225;
+  fwCrate.add(crateBox);
+  [-0.22, 0, 0.22].forEach((rx, idx) => {
+    const rk = createRocketModel([0xff4d6d, 0xffd36e, 0x4cc9f0][idx]);
+    rk.scale.setScalar(0.65);
+    rk.position.set(rx, 0.35, 0);
+    rk.rotation.z = (idx - 1) * 0.16;
+    fwCrate.add(rk);
+  });
+  const propAnar = createAnarModel();
+  propAnar.position.set(-0.7, 0, 0.15);
+  fwCrate.add(propAnar);
+  stationsGroup.add(fwCrate);
 
   // Preload real 3D lotus.glb template
   let lotusTemplate = null;
@@ -362,13 +451,10 @@ export function createStationsAndMuseum(scene) {
   }
 
   function launchFireworks(cx = 0, cz = -4) {
-    // 1. Two ground-level Anar / Sparkler Fountains on the snow
+    // 1. Two ground-level 3D Anar / Sparkler Fountains on the snow
     [-2.4, 2.4].forEach((ox) => {
-      const cone = new THREE.Mesh(
-        new THREE.ConeGeometry(0.24, 0.55, 10),
-        new THREE.MeshStandardMaterial({ color: 0xd92c3f, roughness: 0.5 })
-      );
-      cone.position.set(cx + ox, 0.27, cz - 2.5);
+      const cone = createAnarModel();
+      cone.position.set(cx + ox, 0, cz - 2.5);
       scene.add(cone);
 
       const fCount = 65;
@@ -408,16 +494,13 @@ export function createStationsAndMuseum(scene) {
       });
     });
 
-    // 2. Five staggered aerial firework rockets
+    // 2. Five staggered aerial 3D firework rockets
     const colors = [0xff4d6d, 0xffd36e, 0x4cc9f0, 0xc77dff, 0x80ffdb];
     for (let b = 0; b < 5; b++) {
       const rx = cx + (b - 2) * 4.2 + (Math.random() - 0.5) * 1.5;
       const rz = cz - 5 - (b % 2) * 4;
       const col = colors[b % colors.length];
-      const rocket = new THREE.Mesh(
-        new THREE.SphereGeometry(0.16, 8, 8),
-        new THREE.MeshBasicMaterial({ color: 0xfff3b0 })
-      );
+      const rocket = createRocketModel(col);
       rocket.position.set(rx, 0.4, rz);
       scene.add(rocket);
       rockets.push({
