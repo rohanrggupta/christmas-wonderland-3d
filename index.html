@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Christmas Wonderland 3D — A Romantic Winter Journey</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body class="ks-wait">
+  <!-- Full-viewport 3D WebGL Canvas -->
+  <canvas id="c" aria-label="3D Christmas wonderland with a couple walking"></canvas>
+
+  <!-- Floating 2D Name Pills (projected from 3D positions) -->
+  <div id="namePills" aria-hidden="true">
+    <div id="pillA" class="name-pill"></div>
+    <div id="pillB" class="name-pill"></div>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div id="load">
+    <div class="load-box">
+      <div class="load-snow" aria-hidden="true">❄️</div>
+      <h2>Building your wonderland…</h2>
+      <div class="load-bar"><div id="loadFill"></div></div>
+      <p id="loadText">Lighting the Christmas tree &amp; falling snow</p>
+    </div>
+  </div>
+
+  <!-- Intro Overlay -->
+  <div id="intro">
+    <div class="intro-top">
+      <div class="candy-strip" aria-hidden="true"></div>
+      <h1>Merry Christmas</h1>
+      <div id="countdown" class="countdown"></div>
+    </div>
+
+    <button id="bCustIntro" class="hud-pill intro-cust-btn" type="button" title="Personalize names, messages & photos">
+      ✨ Personalize Gift
+    </button>
+
+    <div class="intro-bottom">
+      <div class="intro-card">
+        <p class="intro-eyebrow">A LIVING SNOW-GLOBE GIFT</p>
+        <h2 id="introTitle">A Christmas surprise for Aanya</h2>
+        <p id="introSub" class="intro-sub">
+          Turn your sound on and watch the story, or take control: walk them around,
+          find the 7 glowing circles, and explore the Museum of Us.
+        </p>
+        <button id="bOpen" class="btn-gold" type="button">
+          <span>🎁 Open your gift</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Play Mode HUD -->
+  <div id="hud">
+    <!-- Top-center Directional Guide Pill -->
+    <div id="guide" role="status" aria-live="polite">
+      <div id="gArrWrap"><span id="gArr">▲</span></div>
+      <div class="g-info">
+        <div id="gHint" class="g-hint">Follow the arrow to the glowing circle</div>
+        <div class="g-target"><span id="gT">Photo Spot</span> · <span id="gDist">18m</span></div>
+      </div>
+      <div id="gN" class="g-count">0/7</div>
+    </div>
+
+    <!-- Top-right Controls -->
+    <div class="top-right">
+      <button id="bCust" class="hud-pill" type="button" title="Personalize names, letter & photos">
+        ✨ Personalize
+      </button>
+      <button id="bMus" class="hud-icon" type="button" title="Toggle music" aria-label="Toggle music">
+        🎵
+      </button>
+    </div>
+
+    <!-- Left Zoom Controls -->
+    <div id="zoomUI" aria-label="Camera zoom">
+      <button id="zIn" type="button" title="Zoom in">+</button>
+      <button id="zOut" type="button" title="Zoom out">−</button>
+    </div>
+
+    <!-- Bottom-left Virtual Joystick -->
+    <div id="joyWrap">
+      <div id="joy" aria-label="Walk joystick">
+        <div id="knob"></div>
+      </div>
+      <div class="jhint">Joystick / WASD: walk · Drag: look</div>
+    </div>
+
+    <!-- Right-hand Action Stack -->
+    <div id="actions">
+      <button id="bLtr" class="act-btn" type="button" title="Read Christmas Letter">
+        <span class="act-ico">💌</span>
+        <span class="act-lbl">Letter</span>
+      </button>
+      <button id="bCam" class="act-btn" type="button" title="Take Polaroid Photo">
+        <span class="act-ico">📸</span>
+        <span class="act-lbl">Photo</span>
+      </button>
+      <button id="bCrk" class="act-btn" type="button" title="Launch Fireworks">
+        <span class="act-ico">🎆</span>
+        <span class="act-lbl">Crackers</span>
+      </button>
+      <button id="bSpd" class="act-btn" type="button" title="Cycle Walking Speed">
+        <span class="act-ico">👟</span>
+        <span class="act-lbl" id="spdLbl">Walk 1x</span>
+      </button>
+      <button id="bLove" class="act-btn act-love" type="button" title="Dance Together">
+        <span class="act-ico">❤️</span>
+        <span class="act-lbl">Dance</span>
+      </button>
+    </div>
+
+    <!-- Lower-third Cinematic Caption -->
+    <div id="cap" aria-live="polite"></div>
+
+    <!-- Signboard / Proximity Prompt -->
+    <div id="signPrompt" class="hidden"></div>
+
+    <!-- Museum Exit UI -->
+    <div id="musUI" class="hidden">
+      <button id="musUploadBtn" class="btn-rose" type="button">🖼️ Upload Museum Photos</button>
+      <button id="musExit" class="btn-gold" type="button">❄️ Exit Museum of Us</button>
+    </div>
+  </div>
+
+  <!-- Camera Flash & Polaroid Snapshot -->
+  <div id="flash"></div>
+  <div id="polar" class="hidden" role="dialog" aria-label="Polaroid snapshot">
+    <button id="pClose" class="polar-close" type="button" aria-label="Close photo">✕</button>
+    <div class="polar-frame">
+      <img id="pImg" alt="Christmas Wonderland snapshot" />
+      <div id="pCap" class="polar-cap">Aanya &amp; Kabir · Christmas</div>
+    </div>
+    <a id="pSave" class="btn-gold" download="christmas-wonderland.jpg">⬇️ Save photo</a>
+  </div>
+
+  <!-- Letter Modal -->
+  <div id="cardWrap" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ltrTitle">
+    <div id="card" class="frost-card">
+      <button id="cClose" class="modal-close" type="button" aria-label="Close letter">✕</button>
+      <div class="card-ribbon">🎄</div>
+      <h2 id="ltrTitle">Merry Christmas, Aanya!</h2>
+      <div id="ltrBody" class="ltr-body"></div>
+      <p id="ltrSign" class="ltr-sign">With love, Kabir</p>
+      <div class="card-actions">
+        <button id="bReply" class="btn-rose" type="button">🤗 Send a Christmas hug back</button>
+        <p id="hugNote" class="hug-note hidden"></p>
+        <button id="bCont" class="btn-ghost" type="button">Keep exploring the wonderland</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Personalize Modal -->
+  <div id="custWrap" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="custTitle">
+    <div class="frost-card cust-card">
+      <button id="custClose" class="modal-close" type="button" aria-label="Close personalize">✕</button>
+      <h2 id="custTitle">✨ Personalize Your Wonderland</h2>
+
+      <div class="cust-tabs" role="tablist">
+        <button type="button" class="cust-tab active" data-tab="names">Names &amp; Intro</button>
+        <button type="button" class="cust-tab" data-tab="messages">Messages &amp; Letter</button>
+        <button type="button" class="cust-tab" data-tab="photos">Museum Photos</button>
+        <button type="button" class="cust-tab" data-tab="models">3D Models</button>
+      </div>
+
+      <form id="custForm">
+        <!-- Tab 1: Names & Intro -->
+        <div class="tab-panel active" data-panel="names">
+          <div class="field-row">
+            <label>
+              Partner's Name
+              <input id="inPartner" type="text" maxlength="20" value="Aanya" required />
+            </label>
+            <label>
+              Your Name
+              <input id="inSender" type="text" maxlength="20" value="Kabir" required />
+            </label>
+          </div>
+          <label>
+            Intro Headline
+            <input id="inIntroTitle" type="text" maxlength="80" />
+          </label>
+          <label>
+            Intro Message
+            <textarea id="inIntroSub" rows="3" maxlength="240"></textarea>
+          </label>
+        </div>
+
+        <!-- Tab 2: Messages & Letter -->
+        <div class="tab-panel" data-panel="messages">
+          <label>
+            Christmas Letter
+            <textarea id="inLetter" rows="4" maxlength="900"></textarea>
+          </label>
+          <div class="msg-grid">
+            <label>Photo Spot Message <input id="msgPhoto" type="text" maxlength="90" /></label>
+            <label>Love Arch Message <input id="msgLove" type="text" maxlength="90" /></label>
+            <label>Shooting Stars Message <input id="msgStars" type="text" maxlength="90" /></label>
+            <label>Wish Lanterns Message <input id="msgLanterns" type="text" maxlength="90" /></label>
+            <label>Santa's Landing Message <input id="msgSanta" type="text" maxlength="90" /></label>
+            <label>Fireworks Message <input id="msgFireworks" type="text" maxlength="90" /></label>
+            <label>Museum Welcome Message <input id="msgMuseum" type="text" maxlength="90" /></label>
+          </div>
+        </div>
+
+        <!-- Tab 3: Museum Photos -->
+        <div class="tab-panel" data-panel="photos">
+          <div class="batch-upload">
+            <label class="btn-rose upload-lbl">
+              📸 Upload Multiple Photos at Once
+              <input id="inPhotosBatch" type="file" accept="image/*" multiple hidden />
+            </label>
+            <span class="upload-hint">Or click any frame below to upload &amp; caption individually</span>
+          </div>
+          <div class="music-upload-box">
+            <label class="btn-ghost upload-lbl" style="font-size:12px;padding:7px 14px;">
+              🎵 Upload Museum Song (plays inside Museum)
+              <input id="inMuseumMusic" type="file" accept="audio/*" hidden />
+            </label>
+            <span id="museumMusicName" class="upload-hint">No custom song uploaded (uses default music)</span>
+            <button id="bClearMusic" type="button" class="btn-ghost hidden" style="font-size:11px;padding:4px 10px;">Remove</button>
+          </div>
+          <div id="photoGrid" class="photo-grid"></div>
+        </div>
+
+        <!-- Tab 4: Import Real 3D Models (.glb) -->
+        <div class="tab-panel" data-panel="models">
+          <p class="upload-hint" style="margin:0;">
+            Real rigged 3D <code>.glb</code> models are loaded automatically. You can also import your own custom <code>.glb</code> files (e.g. a BMW M5 Competition or custom avatars):
+          </p>
+          <div class="msg-grid">
+            <label class="music-upload-box" style="cursor:pointer;">
+              <span>🏎️ Import Car (.glb)</span>
+              <input id="inGlbCar" type="file" accept=".glb,.gltf" hidden />
+              <span id="glbCarStatus" class="upload-hint">Default: Real 3D Sports Car</span>
+            </label>
+            <label class="music-upload-box" style="cursor:pointer;">
+              <span>👩 Import Partner A (.glb)</span>
+              <input id="inGlbA" type="file" accept=".glb,.gltf,.fbx" hidden />
+              <span id="glbAStatus" class="upload-hint">Default: Real Rigged Avatar</span>
+            </label>
+            <label class="music-upload-box" style="cursor:pointer;">
+              <span>🧑 Import Partner B (.glb)</span>
+              <input id="inGlbB" type="file" accept=".glb,.gltf,.fbx" hidden />
+              <span id="glbBStatus" class="upload-hint">Default: Real Rigged Avatar</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="card-actions cust-footer">
+          <button type="submit" class="btn-gold">Save &amp; Apply Changes</button>
+          <button id="bExportGift" type="button" class="btn-rose">🎁 Download Her Gift Config</button>
+          <button id="bCopyLink" type="button" class="btn-ghost">🔗 Copy Gift Link</button>
+          <button id="bResetCust" type="button" class="btn-ghost">Reset to Defaults</button>
+        </div>
+        <p class="upload-hint" style="text-align:center;margin:2px 0 0;">
+          To host for her: click <strong>Download Her Gift Config</strong>, place <code>gift-config.json</code> inside <code>romantic-christmas-3d/</code>, and deploy (e.g. Netlify Drop / Vercel / GitHub Pages). It includes all her names, messages &amp; photos and hides the edit buttons for her.
+        </p>
+      </form>
+    </div>
+  </div>
+
+  <!-- White-fade Transition for Museum Entry/Exit -->
+  <div id="fade"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

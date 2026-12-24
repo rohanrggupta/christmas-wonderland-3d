@@ -1,0 +1,3 @@
+BMW M5 Competition inspired exterior model
+
+GLB 2.0 asset with metallic body, glass, lighting, performance wheels, grille, exhaust, interior hints and named parts. Length axis is X; front is negative X. Import into Blender, Unity, Godot or another glTF viewer. This is a procedural visual model, not a factory CAD replica; proportions/details are illustrative and the mesh is assembled from separate parts.
