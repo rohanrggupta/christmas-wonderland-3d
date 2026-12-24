@@ -243,6 +243,8 @@ bOpen.addEventListener('click', () => {
   state.started = true;
   state.cutscene = true;
   document.body.classList.add('play');
+  bOpen.blur();
+  canvas.focus();
   audio.startMusic();
   audio.playChime();
   showCaption('Arriving in style in our BMW M5 Competition… 🏎️💨', 3400);
@@ -250,12 +252,25 @@ bOpen.addEventListener('click', () => {
 });
 
 // Controls: Keyboard + Virtual Joystick + Drag Orbit
+canvas.tabIndex = 0;
 const keys = new Set();
-window.addEventListener('keydown', (e) => {
-  if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
-  keys.add(e.code);
-});
-window.addEventListener('keyup', (e) => keys.delete(e.code));
+function isTypingTarget() {
+  const tag = document.activeElement?.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+}
+document.addEventListener('keydown', (e) => {
+  if (isTypingTarget()) return;
+  if (e.code) keys.add(e.code);
+  if (e.key) keys.add(e.key.toLowerCase());
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+    e.preventDefault();
+  }
+}, true);
+document.addEventListener('keyup', (e) => {
+  if (e.code) keys.delete(e.code);
+  if (e.key) keys.delete(e.key.toLowerCase());
+}, true);
+window.addEventListener('blur', () => keys.clear());
 
 let joyVec = { x: 0, y: 0 };
 const joyEl = document.getElementById('joy');
@@ -296,6 +311,7 @@ joyEl.addEventListener('pointerup', () => {
 let dragActive = false;
 let lastPtr = { x: 0, y: 0 };
 canvas.addEventListener('pointerdown', (e) => {
+  canvas.focus();
   dragActive = true;
   lastPtr = { x: e.clientX, y: e.clientY };
 });
@@ -797,10 +813,10 @@ function animate() {
 
   let moveX = joyVec.x;
   let moveY = joyVec.y;
-  if (keys.has('KeyW') || keys.has('ArrowUp')) moveY -= 1;
-  if (keys.has('KeyS') || keys.has('ArrowDown')) moveY += 1;
-  if (keys.has('KeyA') || keys.has('ArrowLeft')) moveX -= 1;
-  if (keys.has('KeyD') || keys.has('ArrowRight')) moveX += 1;
+  if (keys.has('KeyW') || keys.has('w') || keys.has('ArrowUp')) moveY -= 1;
+  if (keys.has('KeyS') || keys.has('s') || keys.has('ArrowDown')) moveY += 1;
+  if (keys.has('KeyA') || keys.has('a') || keys.has('ArrowLeft')) moveX -= 1;
+  if (keys.has('KeyD') || keys.has('d') || keys.has('ArrowRight')) moveX += 1;
 
   const mag = Math.hypot(moveX, moveY);
   let isMoving = false;
