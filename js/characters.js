@@ -281,13 +281,34 @@ export function createCouple(scene) {
   const heartsGroup = new THREE.Group();
   coupleGroup.add(heartsGroup);
   const hearts = [];
-  const heartMat = new THREE.MeshBasicMaterial({ color: 0xff7a95 });
+  const heartMat = new THREE.MeshBasicMaterial({ color: 0xff5d8f });
+
+  const heartShape = new THREE.Shape();
+  heartShape.moveTo(0, 0.25);
+  heartShape.bezierCurveTo(0, 0.25, -0.05, 0, -0.25, 0);
+  heartShape.bezierCurveTo(-0.55, 0, -0.55, 0.35, -0.55, 0.35);
+  heartShape.bezierCurveTo(-0.55, 0.55, -0.35, 0.77, 0, 0.95);
+  heartShape.bezierCurveTo(0.35, 0.77, 0.55, 0.55, 0.55, 0.35);
+  heartShape.bezierCurveTo(0.55, 0.35, 0.55, 0, 0.25, 0);
+  heartShape.bezierCurveTo(0.1, 0, 0, 0.25, 0, 0.25);
+
+  const heartGeo = new THREE.ExtrudeGeometry(heartShape, {
+    depth: 0.14,
+    bevelEnabled: true,
+    bevelSegments: 3,
+    steps: 1,
+    bevelSize: 0.04,
+    bevelThickness: 0.04,
+  });
+  heartGeo.center();
+  heartGeo.rotateZ(Math.PI); // Flip upright so point faces down
 
   function spawnHeart() {
-    const h = new THREE.Mesh(new THREE.OctahedronGeometry(0.15, 0), heartMat);
+    const h = new THREE.Mesh(heartGeo, heartMat);
+    h.scale.setScalar(0.28);
     h.position.set((Math.random() - 0.5) * 1.6, 1.85, (Math.random() - 0.5) * 1.1);
     heartsGroup.add(h);
-    hearts.push({ mesh: h, life: 1.8, vy: 1.2 + Math.random() * 0.7 });
+    hearts.push({ mesh: h, life: 1.9, vy: 1.2 + Math.random() * 0.7 });
   }
 
   let mode = 'idle';

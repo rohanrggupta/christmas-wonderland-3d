@@ -251,21 +251,37 @@ export function createStationsAndMuseum(scene) {
     }
   }
 
-  function spawnShootingStars() {
+  function spawnShootingStarWave() {
     for (let i = 0; i < 6; i++) {
-      const star = new THREE.Mesh(
-        new THREE.SphereGeometry(0.22, 8, 8),
-        new THREE.MeshBasicMaterial({ color: 0x90e0ef })
+      const starGroup = new THREE.Group();
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.24, 10, 10),
+        new THREE.MeshBasicMaterial({ color: 0xfff6cc })
       );
-      star.position.set(-25 + i * 9, 24 + (i % 3) * 3, -30 - i * 4);
-      scene.add(star);
+      const tail = new THREE.Mesh(
+        new THREE.ConeGeometry(0.14, 3.4, 8),
+        new THREE.MeshBasicMaterial({ color: 0x90e0ef, transparent: true, opacity: 0.75 })
+      );
+      // Point tail opposite to velocity (+x, -y) -> tail points (-x, +y)
+      tail.rotation.z = Math.atan2(18, -9);
+      tail.position.set(-1.35, 0.75, 0);
+      starGroup.add(head, tail);
+
+      starGroup.position.set(-28 + i * 8, 15 + (i % 3) * 3.5, -22 - (i % 2) * 8);
+      scene.add(starGroup);
       shootingStars.push({
-        mesh: star,
-        vx: 16 + Math.random() * 6,
-        vy: -5 - Math.random() * 3,
-        life: 2.2,
+        mesh: starGroup,
+        vx: 15 + Math.random() * 5,
+        vy: -7.5 - Math.random() * 2.5,
+        life: 2.6,
       });
     }
+  }
+
+  function spawnShootingStars() {
+    spawnShootingStarWave();
+    setTimeout(spawnShootingStarWave, 900);
+    setTimeout(spawnShootingStarWave, 1800);
   }
 
   function spawnLanterns(cx, cz) {
