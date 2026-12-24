@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { createWorld } from './world.js?v=10';
-import { createCouple, createBmwM5, createSantaSleigh } from './characters.js?v=10';
-import { createStationsAndMuseum } from './stations.js?v=10';
-import { createAudioEngine } from './audio.js?v=10';
+import { createWorld } from './world.js?v=11';
+import { createCouple, createBmwM5, createSantaSleigh } from './characters.js?v=11';
+import { createStationsAndMuseum } from './stations.js?v=11';
+import { createAudioEngine } from './audio.js?v=11';
 
 const STORAGE_KEY = 'christmas_wonderland_custom_v1';
 
@@ -403,7 +403,7 @@ document.getElementById('bLove').addEventListener('click', () => {
 
 document.getElementById('bCrk').addEventListener('click', () => {
   stations.launchFireworks(couple.group.position.x, couple.group.position.z);
-  audio.playChime();
+  audio.playCrackerSound();
   showCaption(config.stationMessages.fireworks, 3200);
 });
 
@@ -762,6 +762,7 @@ function triggerStation(st) {
       break;
     case 'fireworks':
       stations.launchFireworks(st.x, st.z);
+      audio.playCrackerSound();
       showCaption(config.stationMessages.fireworks);
       break;
     case 'museum':

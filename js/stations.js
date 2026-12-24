@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadGlbModel } from './glbLoader.js?v=10';
+import { loadGlbModel } from './glbLoader.js?v=11';
 
 function createGlowTexture() {
   const c = document.createElement('canvas');
@@ -215,6 +215,7 @@ export function createStationsAndMuseum(scene) {
   const lanterns = [];
   const rockets = [];
   const bursts = [];
+  const fountains = [];
   const lotusPetals = [];
   const glowTex = createGlowTexture();
 
@@ -361,6 +362,53 @@ export function createStationsAndMuseum(scene) {
   }
 
   function launchFireworks(cx = 0, cz = -4) {
+    // 1. Two ground-level Anar / Sparkler Fountains on the snow
+    [-2.4, 2.4].forEach((ox) => {
+      const cone = new THREE.Mesh(
+        new THREE.ConeGeometry(0.24, 0.55, 10),
+        new THREE.MeshStandardMaterial({ color: 0xd92c3f, roughness: 0.5 })
+      );
+      cone.position.set(cx + ox, 0.27, cz - 2.5);
+      scene.add(cone);
+
+      const fCount = 65;
+      const pos = new Float32Array(fCount * 3);
+      const vel = new Float32Array(fCount * 3);
+      for (let i = 0; i < fCount; i++) {
+        pos[i * 3] = cx + ox;
+        pos[i * 3 + 1] = 0.55;
+        pos[i * 3 + 2] = cz - 2.5;
+        vel[i * 3] = (Math.random() - 0.5) * 2.4;
+        vel[i * 3 + 1] = 4.2 + Math.random() * 4.5;
+        vel[i * 3 + 2] = (Math.random() - 0.5) * 2.4;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const mat = new THREE.PointsMaterial({
+        color: 0xffd36e,
+        map: glowTex,
+        size: 0.42,
+        transparent: true,
+        opacity: 1,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const pts = new THREE.Points(geo, mat);
+      scene.add(pts);
+      fountains.push({
+        cone,
+        pts,
+        geo,
+        mat,
+        vel,
+        count: fCount,
+        ox: cx + ox,
+        oz: cz - 2.5,
+        life: 3.2,
+      });
+    });
+
+    // 2. Five staggered aerial firework rockets
     const colors = [0xff4d6d, 0xffd36e, 0x4cc9f0, 0xc77dff, 0x80ffdb];
     for (let b = 0; b < 5; b++) {
       const rx = cx + (b - 2) * 4.2 + (Math.random() - 0.5) * 1.5;
@@ -617,6 +665,35 @@ export function createStationsAndMuseum(scene) {
       if (l.life <= 0) {
         scene.remove(l.mesh);
         lanterns.splice(i, 1);
+      }
+    }
+
+    for (let i = fountains.length - 1; i >= 0; i--) {
+      const f = fountains[i];
+      f.life -= dt;
+      const arr = f.geo.attributes.position.array;
+      for (let j = 0; j < f.count; j++) {
+        f.vel[j * 3 + 1] -= 7.5 * dt;
+        arr[j * 3] += f.vel[j * 3] * dt;
+        arr[j * 3 + 1] += f.vel[j * 3 + 1] * dt;
+        arr[j * 3 + 2] += f.vel[j * 3 + 2] * dt;
+        if (arr[j * 3 + 1] < 0.2 && f.life > 0.6) {
+          arr[j * 3] = f.ox;
+          arr[j * 3 + 1] = 0.55;
+          arr[j * 3 + 2] = f.oz;
+          f.vel[j * 3] = (Math.random() - 0.5) * 2.4;
+          f.vel[j * 3 + 1] = 4.2 + Math.random() * 4.5;
+          f.vel[j * 3 + 2] = (Math.random() - 0.5) * 2.4;
+        }
+      }
+      f.geo.attributes.position.needsUpdate = true;
+      f.mat.opacity = Math.min(1, f.life / 0.8);
+      if (f.life <= 0) {
+        scene.remove(f.cone);
+        scene.remove(f.pts);
+        f.geo.dispose();
+        f.mat.dispose();
+        fountains.splice(i, 1);
       }
     }
 

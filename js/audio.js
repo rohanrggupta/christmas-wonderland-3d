@@ -161,6 +161,61 @@ export function createAudioEngine() {
     setTimeout(() => playNote(900, 0.08, 0.07, 'triangle'), 45);
   }
 
+  function playCrackerSound() {
+    const audioCtx = ensureCtx();
+    const dur = 0.65;
+    const buf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * dur), audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 1.5);
+    }
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buf;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(1400, audioCtx.currentTime);
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.14, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    noise.connect(filter);
+    filter.connect(g);
+    g.connect(audioCtx.destination);
+    noise.start();
+
+    [550, 820, 1080, 1340, 1600].forEach((ms) => {
+      setTimeout(() => {
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const og = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(110, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(32, ctx.currentTime + 0.25);
+        og.gain.setValueAtTime(0.16, ctx.currentTime);
+        og.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+        osc.connect(og);
+        og.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.3);
+
+        for (let p = 0; p < 4; p++) {
+          setTimeout(() => {
+            if (!ctx) return;
+            const pBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.04), ctx.sampleRate);
+            const pd = pBuf.getChannelData(0);
+            for (let k = 0; k < pd.length; k++) pd[k] = (Math.random() * 2 - 1) * (1 - k / pd.length);
+            const ps = ctx.createBufferSource();
+            ps.buffer = pBuf;
+            const pg = ctx.createGain();
+            pg.gain.value = 0.09;
+            ps.connect(pg);
+            pg.connect(ctx.destination);
+            ps.start();
+          }, p * 55 + Math.random() * 35);
+        }
+      }, ms);
+    });
+  }
+
   function setVolume(vol) {
     currentVolume = Math.max(0, Math.min(1, vol));
     if (bgMasterGain) bgMasterGain.gain.value = currentVolume;
@@ -180,6 +235,7 @@ export function createAudioEngine() {
     exitMuseumMusic,
     playChime,
     playShutter,
+    playCrackerSound,
     isPlaying: () => playing,
   };
 }
