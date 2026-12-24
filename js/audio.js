@@ -57,7 +57,7 @@ export function createAudioEngine() {
         convolver.buffer = createReverbImpulse(audioCtx, 2.1, 2.6);
         dryGain.gain.value = 0.82;
         wetGain.gain.value = 0.24; // Subtle, warm reverb
-        bgMasterGain.gain.value = 0.85;
+        bgMasterGain.gain.value = 0.10;
 
         src.connect(dryGain);
         src.connect(convolver);
@@ -67,7 +67,7 @@ export function createAudioEngine() {
         bgMasterGain.connect(audioCtx.destination);
       } catch {
         // Fallback: direct HTMLAudioElement playback if Web Audio routing is restricted
-        bgAudioEl.volume = 0.78;
+        bgAudioEl.volume = 0.10;
       }
     }
   }
@@ -122,7 +122,7 @@ export function createAudioEngine() {
     if (museumAudioUrl) {
       museumAudioEl = new Audio(museumAudioUrl);
       museumAudioEl.loop = true;
-      museumAudioEl.volume = 0.78;
+      museumAudioEl.volume = 0.10;
       if (playing && inMuseumMode) {
         if (bgAudioEl) bgAudioEl.pause();
         museumAudioEl.play().catch(() => {});
