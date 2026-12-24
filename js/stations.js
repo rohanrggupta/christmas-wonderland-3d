@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadGlbModel } from './glbLoader.js?v=7';
+import { loadGlbModel } from './glbLoader.js?v=9';
 
 function createMarbleTexture() {
   const c = document.createElement('canvas');

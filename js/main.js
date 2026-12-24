@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { createWorld } from './world.js?v=8';
-import { createCouple, createBmwM5, createSantaSleigh } from './characters.js?v=8';
-import { createStationsAndMuseum } from './stations.js?v=8';
-import { createAudioEngine } from './audio.js?v=8';
+import { createWorld } from './world.js?v=9';
+import { createCouple, createBmwM5, createSantaSleigh } from './characters.js?v=9';
+import { createStationsAndMuseum } from './stations.js?v=9';
+import { createAudioEngine } from './audio.js?v=9';
 
 const STORAGE_KEY = 'christmas_wonderland_custom_v1';
 

@@ -1,5 +1,22 @@
 import * as THREE from 'three';
 
+function createSnowflakeTexture() {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const ctx = c.getContext('2d');
+  const grad = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+  grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+  grad.addColorStop(0.35, 'rgba(235, 246, 255, 0.85)');
+  grad.addColorStop(0.7, 'rgba(210, 235, 255, 0.28)');
+  grad.addColorStop(1, 'rgba(210, 235, 255, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function createCandyCaneTexture() {
   const c = document.createElement('canvas');
   c.width = 64;
@@ -597,21 +614,37 @@ export function createWorld(scene) {
     worldGroup.add(pine);
   }
 
-  // Falling Snow Particles (1,800 snowflakes)
-  const snowCount = 1800;
-  const snowGeo = new THREE.BufferGeometry();
-  const snowPos = new Float32Array(snowCount * 3);
-  for (let i = 0; i < snowCount; i++) {
-    snowPos[i * 3] = (Math.random() - 0.5) * 96;
-    snowPos[i * 3 + 1] = Math.random() * 36;
-    snowPos[i * 3 + 2] = (Math.random() - 0.5) * 96;
+  // Realistic Layered Falling Snow (Soft Radial Flakes + Foreground Bokeh)
+  const snowTex = createSnowflakeTexture();
+  function makeSnowLayer(count, size, opacity, fallSpeed) {
+    const geo = new THREE.BufferGeometry();
+    const pos = new Float32Array(count * 3);
+    const speeds = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      pos[i * 3] = (Math.random() - 0.5) * 98;
+      pos[i * 3 + 1] = Math.random() * 36;
+      pos[i * 3 + 2] = (Math.random() - 0.5) * 98;
+      speeds[i] = fallSpeed * (0.75 + Math.random() * 0.55);
+    }
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({
+      color: 0xffffff,
+      map: snowTex,
+      size,
+      transparent: true,
+      opacity,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const pts = new THREE.Points(geo, mat);
+    worldGroup.add(pts);
+    return { geo, speeds, count };
   }
-  snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
-  const snow = new THREE.Points(
-    snowGeo,
-    new THREE.PointsMaterial({ color: 0xffffff, size: 0.27, transparent: true, opacity: 0.88 })
-  );
-  worldGroup.add(snow);
+
+  const snowLayers = [
+    makeSnowLayer(2000, 0.34, 0.78, 1.8),
+    makeSnowLayer(550, 0.68, 0.85, 2.7),
+  ];
 
   // Soft Blue Footprints Pool
   const footprints = [];
@@ -650,15 +683,18 @@ export function createWorld(scene) {
       orb.scale.setScalar(s);
     });
 
-    const arr = snowGeo.attributes.position.array;
-    for (let i = 0; i < snowCount; i++) {
-      arr[i * 3 + 1] -= dt * (2.0 + (i % 3) * 0.5);
-      arr[i * 3] += Math.sin(elapsed + i) * dt * 0.28;
-      if (arr[i * 3 + 1] < 0) {
-        arr[i * 3 + 1] = 34;
+    snowLayers.forEach((layer, lIdx) => {
+      const arr = layer.geo.attributes.position.array;
+      for (let i = 0; i < layer.count; i++) {
+        arr[i * 3 + 1] -= dt * layer.speeds[i];
+        arr[i * 3] += Math.sin(elapsed * 0.9 + i * 0.7 + lIdx) * dt * (0.35 + lIdx * 0.2);
+        arr[i * 3 + 2] += Math.cos(elapsed * 0.7 + i * 0.5) * dt * 0.18;
+        if (arr[i * 3 + 1] < 0) {
+          arr[i * 3 + 1] = 35;
+        }
       }
-    }
-    snowGeo.attributes.position.needsUpdate = true;
+      layer.geo.attributes.position.needsUpdate = true;
+    });
 
     for (let i = footprints.length - 1; i >= 0; i--) {
       footprints[i].life -= dt;
