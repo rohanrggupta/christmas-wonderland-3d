@@ -10,6 +10,7 @@ export function createAudioEngine() {
 
   let museumAudioEl = null;
   let museumAudioUrl = null;
+  let currentVolume = 0.10;
 
   function createReverbImpulse(audioCtx, duration = 2.1, decay = 2.6) {
     const rate = audioCtx.sampleRate;
@@ -57,7 +58,7 @@ export function createAudioEngine() {
         convolver.buffer = createReverbImpulse(audioCtx, 2.1, 2.6);
         dryGain.gain.value = 0.82;
         wetGain.gain.value = 0.24; // Subtle, warm reverb
-        bgMasterGain.gain.value = 0.10;
+        bgMasterGain.gain.value = currentVolume;
 
         src.connect(dryGain);
         src.connect(convolver);
@@ -67,7 +68,7 @@ export function createAudioEngine() {
         bgMasterGain.connect(audioCtx.destination);
       } catch {
         // Fallback: direct HTMLAudioElement playback if Web Audio routing is restricted
-        bgAudioEl.volume = 0.10;
+        bgAudioEl.volume = currentVolume;
       }
     }
   }
@@ -122,7 +123,7 @@ export function createAudioEngine() {
     if (museumAudioUrl) {
       museumAudioEl = new Audio(museumAudioUrl);
       museumAudioEl.loop = true;
-      museumAudioEl.volume = 0.10;
+      museumAudioEl.volume = currentVolume;
       if (playing && inMuseumMode) {
         if (bgAudioEl) bgAudioEl.pause();
         museumAudioEl.play().catch(() => {});
@@ -160,10 +161,20 @@ export function createAudioEngine() {
     setTimeout(() => playNote(900, 0.08, 0.07, 'triangle'), 45);
   }
 
+  function setVolume(vol) {
+    currentVolume = Math.max(0, Math.min(1, vol));
+    if (bgMasterGain) bgMasterGain.gain.value = currentVolume;
+    if (bgAudioEl) bgAudioEl.volume = currentVolume;
+    if (museumAudioEl) museumAudioEl.volume = currentVolume;
+    return currentVolume;
+  }
+
   return {
     startMusic,
     stopMusic,
     toggle,
+    setVolume,
+    getVolume: () => currentVolume,
     setMuseumAudio,
     enterMuseumMusic,
     exitMuseumMusic,

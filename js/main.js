@@ -365,6 +365,29 @@ bMus.addEventListener('click', () => {
   bMus.classList.toggle('is-off', !on);
 });
 
+const bVol = document.getElementById('bVol');
+const volSlider = document.getElementById('volSlider');
+const volPct = document.getElementById('volPct');
+let lastNonZeroVol = 10;
+
+function applyVolumePct(pct) {
+  const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+  if (clamped > 0) lastNonZeroVol = clamped;
+  volSlider.value = String(clamped);
+  volPct.textContent = `${clamped}%`;
+  bVol.textContent = clamped === 0 ? '🔇' : clamped < 40 ? '🔉' : '🔊';
+  audio.setVolume(clamped / 100);
+}
+
+volSlider.addEventListener('input', (e) => {
+  applyVolumePct(Number(e.target.value));
+});
+
+bVol.addEventListener('click', () => {
+  const cur = Number(volSlider.value);
+  applyVolumePct(cur === 0 ? lastNonZeroVol : 0);
+});
+
 const bSpd = document.getElementById('bSpd');
 const spdLbl = document.getElementById('spdLbl');
 bSpd.addEventListener('click', () => {

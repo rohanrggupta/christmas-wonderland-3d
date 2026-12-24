@@ -81,6 +81,11 @@
       <button id="bCust" class="hud-pill" type="button" title="Personalize names, letter & photos">
         ✨ Personalize
       </button>
+      <div class="vol-pill" title="Adjust music volume">
+        <button id="bVol" class="vol-btn" type="button" aria-label="Toggle volume">🔊</button>
+        <input id="volSlider" type="range" min="0" max="100" value="10" aria-label="Music volume" />
+        <span id="volPct" class="vol-pct">10%</span>
+      </div>
       <button id="bMus" class="hud-icon" type="button" title="Toggle music" aria-label="Toggle music">
         🎵
       </button>
@@ -277,6 +282,6 @@
   <!-- White-fade Transition for Museum Entry/Exit -->
   <div id="fade"></div>
 
-  <script type="module" src="js/main.js?v=5"></script>
+  <script type="module" src="js/main.js?v=6"></script>
 </body>
 </html>
