@@ -1,23 +1,33 @@
-// Synthesized Web Audio API festive music-box, sound effects & custom Museum track
+// Background romantic song with Web Audio API subtle reverb + Museum track & SFX
 export function createAudioEngine() {
   let ctx = null;
   let playing = false;
   let inMuseumMode = false;
-  let timer = null;
-  let step = 0;
+
+  let bgAudioEl = null;
+  let bgSourceConnected = false;
+  let bgMasterGain = null;
 
   let museumAudioEl = null;
   let museumAudioUrl = null;
 
-  // Gentle "Jingle Bells" music-box notes (Hz)
-  const melody = [
-    659.25, 659.25, 659.25, 0,
-    659.25, 659.25, 659.25, 0,
-    659.25, 783.99, 523.25, 587.33, 659.25, 0, 0, 0,
-    698.46, 698.46, 698.46, 698.46,
-    698.46, 659.25, 659.25, 659.25,
-    659.25, 587.33, 587.33, 659.25, 587.33, 0, 783.99, 0,
-  ];
+  function createReverbImpulse(audioCtx, duration = 2.1, decay = 2.6) {
+    const rate = audioCtx.sampleRate;
+    const length = Math.floor(rate * duration);
+    const impulse = audioCtx.createBuffer(2, length, rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = impulse.getChannelData(ch);
+      let prev = 0;
+      for (let i = 0; i < length; i++) {
+        const env = Math.pow(1 - i / length, decay);
+        // Gently low-pass the noise for warm, non-harsh reverb tail
+        const white = (Math.random() * 2 - 1) * env;
+        prev = prev * 0.45 + white * 0.55;
+        data[i] = prev;
+      }
+    }
+    return impulse;
+  }
 
   function ensureCtx() {
     if (!ctx) {
@@ -25,6 +35,41 @@ export function createAudioEngine() {
       ctx = new AudioCtx();
     }
     if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+
+  function ensureBgAudio() {
+    const audioCtx = ensureCtx();
+    if (!bgAudioEl) {
+      bgAudioEl = new Audio('./audio/bg-song.mp3');
+      bgAudioEl.loop = true;
+      bgAudioEl.preload = 'auto';
+    }
+    if (!bgSourceConnected) {
+      bgSourceConnected = true;
+      try {
+        const src = audioCtx.createMediaElementSource(bgAudioEl);
+        const dryGain = audioCtx.createGain();
+        const wetGain = audioCtx.createGain();
+        const convolver = audioCtx.createConvolver();
+        bgMasterGain = audioCtx.createGain();
+
+        convolver.buffer = createReverbImpulse(audioCtx, 2.1, 2.6);
+        dryGain.gain.value = 0.82;
+        wetGain.gain.value = 0.24; // Subtle, warm reverb
+        bgMasterGain.gain.value = 0.85;
+
+        src.connect(dryGain);
+        src.connect(convolver);
+        convolver.connect(wetGain);
+        dryGain.connect(bgMasterGain);
+        wetGain.connect(bgMasterGain);
+        bgMasterGain.connect(audioCtx.destination);
+      } catch {
+        // Fallback: direct HTMLAudioElement playback if Web Audio routing is restricted
+        bgAudioEl.volume = 0.78;
+      }
+    }
   }
 
   function playNote(freq, duration = 0.28, gainVal = 0.06, type = 'sine') {
@@ -42,37 +87,20 @@ export function createAudioEngine() {
     osc.stop(ctx.currentTime + duration + 0.02);
   }
 
-  function startMusicBoxLoop() {
-    if (timer) return;
-    timer = setInterval(() => {
-      if (!playing || (inMuseumMode && museumAudioEl)) return;
-      const freq = melody[step % melody.length];
-      playNote(freq, 0.34, 0.055, 'triangle');
-      step++;
-    }, 320);
-  }
-
-  function stopMusicBoxLoop() {
-    if (timer) {
-      clearInterval(timer);
-      timer = null;
-    }
-  }
-
   function startMusic() {
-    ensureCtx();
+    ensureBgAudio();
     if (playing) return;
     playing = true;
     if (inMuseumMode && museumAudioEl) {
       museumAudioEl.play().catch(() => {});
     } else {
-      startMusicBoxLoop();
+      bgAudioEl.play().catch(() => {});
     }
   }
 
   function stopMusic() {
     playing = false;
-    stopMusicBoxLoop();
+    if (bgAudioEl) bgAudioEl.pause();
     if (museumAudioEl) museumAudioEl.pause();
   }
 
@@ -94,9 +122,9 @@ export function createAudioEngine() {
     if (museumAudioUrl) {
       museumAudioEl = new Audio(museumAudioUrl);
       museumAudioEl.loop = true;
-      museumAudioEl.volume = 0.75;
+      museumAudioEl.volume = 0.78;
       if (playing && inMuseumMode) {
-        stopMusicBoxLoop();
+        if (bgAudioEl) bgAudioEl.pause();
         museumAudioEl.play().catch(() => {});
       }
     }
@@ -105,7 +133,7 @@ export function createAudioEngine() {
   function enterMuseumMusic() {
     inMuseumMode = true;
     if (playing && museumAudioEl) {
-      stopMusicBoxLoop();
+      if (bgAudioEl) bgAudioEl.pause();
       museumAudioEl.currentTime = 0;
       museumAudioEl.play().catch(() => {});
     }
@@ -114,7 +142,9 @@ export function createAudioEngine() {
   function exitMuseumMusic() {
     inMuseumMode = false;
     if (museumAudioEl) museumAudioEl.pause();
-    if (playing) startMusicBoxLoop();
+    if (playing && bgAudioEl) {
+      bgAudioEl.play().catch(() => {});
+    }
   }
 
   function playChime() {
