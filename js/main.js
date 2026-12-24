@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { createWorld } from './world.js?v=12';
-import { createCouple, createBmwM5, createSantaSleigh } from './characters.js?v=12';
-import { createStationsAndMuseum } from './stations.js?v=12';
-import { createAudioEngine } from './audio.js?v=12';
+import { createWorld } from './world.js?v=13';
+import { createCouple, createBmwM5, createSantaSleigh } from './characters.js?v=13';
+import { createStationsAndMuseum } from './stations.js?v=13';
+import { createAudioEngine } from './audio.js?v=13';
 
 const STORAGE_KEY = 'christmas_wonderland_custom_v1';
 
@@ -114,11 +114,19 @@ const countdownEl = document.getElementById('countdown');
 const bOpen = document.getElementById('bOpen');
 const capEl = document.getElementById('cap');
 const signPrompt = document.getElementById('signPrompt');
+const gArrWrap = document.getElementById('gArrWrap');
 const gArr = document.getElementById('gArr');
 const gT = document.getElementById('gT');
 const gDist = document.getElementById('gDist');
 const gN = document.getElementById('gN');
 const gHint = document.getElementById('gHint');
+let currentGuideAngle = null;
+
+document.getElementById('guide').addEventListener('click', () => {
+  if (!state.inMuseum && currentGuideAngle !== null) {
+    camYaw = currentGuideAngle + Math.PI;
+  }
+});
 const pillA = document.getElementById('pillA');
 const pillB = document.getElementById('pillB');
 const musUI = document.getElementById('musUI');
@@ -979,8 +987,28 @@ function animate() {
     gDist.textContent = `${distM}m`;
 
     const worldAngle = Math.atan2(guideTarget.x - target.x, guideTarget.z - target.z);
+    currentGuideAngle = worldAngle;
     const relAngle = worldAngle - camYaw + Math.PI;
+    // Normalize signed angle to [-PI, PI] for clear directional text
+    const signed = Math.atan2(Math.sin(-relAngle), Math.cos(-relAngle));
+    const deg = (signed * 180) / Math.PI;
     gArr.style.transform = `rotate(${-relAngle}rad)`;
+
+    const hex = `#${guideTarget.color.toString(16).padStart(6, '0')}`;
+    gArr.style.color = hex;
+    gArrWrap.style.borderColor = hex;
+
+    if (!nearestUnvisited) {
+      gHint.textContent = 'All 7 stops discovered! Explore freely';
+    } else if (Math.abs(deg) < 28) {
+      gHint.textContent = 'Walk straight ahead (W / ↑)';
+    } else if (Math.abs(deg) > 145) {
+      gHint.textContent = 'Behind you (S / ↓) · Tap to turn';
+    } else if (deg > 0) {
+      gHint.textContent = 'Head right (D / →) · Tap to face';
+    } else {
+      gHint.textContent = 'Head left (A / ←) · Tap to face';
+    }
   }
 
   renderer.render(scene, camera);
