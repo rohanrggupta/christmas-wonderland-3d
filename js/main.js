@@ -309,21 +309,39 @@ joyEl.addEventListener('pointerup', () => {
 });
 
 let dragActive = false;
+let dragMoved = 0;
 let lastPtr = { x: 0, y: 0 };
+let walkTarget = null;
+const raycaster = new THREE.Raycaster();
+const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
 canvas.addEventListener('pointerdown', (e) => {
   canvas.focus();
   dragActive = true;
+  dragMoved = 0;
   lastPtr = { x: e.clientX, y: e.clientY };
 });
 window.addEventListener('pointermove', (e) => {
   if (!dragActive) return;
   const dx = e.clientX - lastPtr.x;
   const dy = e.clientY - lastPtr.y;
+  dragMoved += Math.hypot(dx, dy);
   lastPtr = { x: e.clientX, y: e.clientY };
   camYaw -= dx * 0.007;
   camPitch = THREE.MathUtils.clamp(camPitch + dy * 0.005, 0.12, 0.95);
 });
-window.addEventListener('pointerup', () => {
+window.addEventListener('pointerup', (e) => {
+  if (dragActive && dragMoved < 6 && state.started && !state.cutscene && e.target === canvas) {
+    const ndc = new THREE.Vector2(
+      (e.clientX / window.innerWidth) * 2 - 1,
+      -(e.clientY / window.innerHeight) * 2 + 1
+    );
+    raycaster.setFromCamera(ndc, camera);
+    const hit = new THREE.Vector3();
+    if (raycaster.ray.intersectPlane(groundPlane, hit)) {
+      walkTarget = hit;
+    }
+  }
   dragActive = false;
 });
 canvas.addEventListener(
@@ -821,6 +839,7 @@ function animate() {
   const mag = Math.hypot(moveX, moveY);
   let isMoving = false;
   if (mag > 0.08) {
+    walkTarget = null;
     isMoving = true;
     const nx = moveX / Math.max(1, mag);
     const ny = moveY / Math.max(1, mag);
@@ -835,13 +854,32 @@ function animate() {
 
     couple.group.position.addScaledVector(dir, spd * dt);
     couple.group.rotation.y = Math.atan2(dir.x, dir.z);
+  } else if (walkTarget) {
+    const toTarget = new THREE.Vector3(
+      walkTarget.x - couple.group.position.x,
+      0,
+      walkTarget.z - couple.group.position.z
+    );
+    const distLeft = toTarget.length();
+    if (distLeft > 0.35) {
+      isMoving = true;
+      toTarget.normalize();
+      const spd = speeds[state.speedLevel].val;
+      couple.group.position.addScaledVector(toTarget, Math.min(spd * dt, distLeft));
+      couple.group.rotation.y = Math.atan2(toTarget.x, toTarget.z);
+    } else {
+      walkTarget = null;
+    }
+  }
 
+  if (isMoving) {
     if (state.inMuseum) {
       couple.group.position.x = THREE.MathUtils.clamp(couple.group.position.x, 194.5, 205.5);
       couple.group.position.z = THREE.MathUtils.clamp(couple.group.position.z, -14.5, 15);
     } else {
       couple.group.position.x = THREE.MathUtils.clamp(couple.group.position.x, -42, 42);
       couple.group.position.z = THREE.MathUtils.clamp(couple.group.position.z, -35, 35);
+      const spd = speeds[state.speedLevel].val;
       fpAccum += spd * dt;
       if (fpAccum > 0.85) {
         fpAccum = 0;
