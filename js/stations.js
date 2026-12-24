@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadGlbModel } from './glbLoader.js?v=13';
+import { loadGlbModel } from './glbLoader.js?v=14';
 
 function createCrackerTexture() {
   const c = document.createElement('canvas');
