@@ -1,5 +1,22 @@
 import * as THREE from 'three';
-import { loadGlbModel } from './glbLoader.js?v=9';
+import { loadGlbModel } from './glbLoader.js?v=10';
+
+function createGlowTexture() {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const ctx = c.getContext('2d');
+  const grad = ctx.createRadialGradient(32, 32, 1, 32, 32, 30);
+  grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+  grad.addColorStop(0.25, 'rgba(255, 255, 255, 0.85)');
+  grad.addColorStop(0.65, 'rgba(255, 255, 255, 0.25)');
+  grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
 
 function createMarbleTexture() {
   const c = document.createElement('canvas');
@@ -193,11 +210,13 @@ export function createStationsAndMuseum(scene) {
   archGroup.add(archTop);
   stationsGroup.add(archGroup);
 
-  // Dynamic FX Pools: Shooting Stars, Wish Lanterns, Fireworks, Lotus Flowers
+  // Dynamic FX Pools: Shooting Stars, Wish Lanterns, Real Rockets & Fireworks, Lotus Flowers
   const shootingStars = [];
   const lanterns = [];
-  const sparks = [];
+  const rockets = [];
+  const bursts = [];
   const lotusPetals = [];
+  const glowTex = createGlowTexture();
 
   // Preload real 3D lotus.glb template
   let lotusTemplate = null;
@@ -305,31 +324,62 @@ export function createStationsAndMuseum(scene) {
     }
   }
 
+  function spawnBurst(ox, oy, oz, colorHex) {
+    const count = 85;
+    const pos = new Float32Array(count * 3);
+    const vel = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      pos[i * 3] = ox;
+      pos[i * 3 + 1] = oy;
+      pos[i * 3 + 2] = oz;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      const speed = (i < 22 ? 3.2 : 6.5) + Math.random() * 4.5;
+      vel[i * 3] = Math.sin(phi) * Math.cos(theta) * speed;
+      vel[i * 3 + 1] = Math.cos(phi) * speed;
+      vel[i * 3 + 2] = Math.sin(phi) * Math.sin(theta) * speed;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({
+      color: colorHex,
+      map: glowTex,
+      size: 0.72,
+      transparent: true,
+      opacity: 1,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const pts = new THREE.Points(geo, mat);
+    scene.add(pts);
+
+    const flashLight = new THREE.PointLight(colorHex, 3.5, 28);
+    flashLight.position.set(ox, oy, oz);
+    scene.add(flashLight);
+
+    bursts.push({ pts, geo, mat, vel, count, flashLight, life: 2.3, maxLife: 2.3 });
+  }
+
   function launchFireworks(cx = 0, cz = -4) {
-    const colors = [0xff4d6d, 0xffd36e, 0x4cc9f0, 0xc77dff, 0x8ac926];
-    for (let b = 0; b < 3; b++) {
-      const ox = cx + (b - 1) * 6;
-      const oy = 14 + b * 2.5;
-      const oz = cz - 6;
+    const colors = [0xff4d6d, 0xffd36e, 0x4cc9f0, 0xc77dff, 0x80ffdb];
+    for (let b = 0; b < 5; b++) {
+      const rx = cx + (b - 2) * 4.2 + (Math.random() - 0.5) * 1.5;
+      const rz = cz - 5 - (b % 2) * 4;
       const col = colors[b % colors.length];
-      for (let i = 0; i < 28; i++) {
-        const p = new THREE.Mesh(
-          new THREE.SphereGeometry(0.14, 6, 6),
-          new THREE.MeshBasicMaterial({ color: col })
-        );
-        p.position.set(ox, oy, oz);
-        scene.add(p);
-        const theta = Math.random() * Math.PI * 2;
-        const phi = Math.random() * Math.PI;
-        const speed = 4 + Math.random() * 5;
-        sparks.push({
-          mesh: p,
-          vx: Math.sin(phi) * Math.cos(theta) * speed,
-          vy: Math.cos(phi) * speed,
-          vz: Math.sin(phi) * Math.sin(theta) * speed,
-          life: 1.9,
-        });
-      }
+      const rocket = new THREE.Mesh(
+        new THREE.SphereGeometry(0.16, 8, 8),
+        new THREE.MeshBasicMaterial({ color: 0xfff3b0 })
+      );
+      rocket.position.set(rx, 0.4, rz);
+      scene.add(rocket);
+      rockets.push({
+        mesh: rocket,
+        vy: 15 + Math.random() * 4,
+        vx: (Math.random() - 0.5) * 1.5,
+        targetY: 13 + Math.random() * 5.5,
+        color: col,
+        delay: b * 0.22,
+      });
     }
   }
 
@@ -570,16 +620,44 @@ export function createStationsAndMuseum(scene) {
       }
     }
 
-    for (let i = sparks.length - 1; i >= 0; i--) {
-      const sp = sparks[i];
-      sp.life -= dt;
-      sp.vy -= 4.5 * dt;
-      sp.mesh.position.x += sp.vx * dt;
-      sp.mesh.position.y += sp.vy * dt;
-      sp.mesh.position.z += sp.vz * dt;
-      if (sp.life <= 0) {
-        scene.remove(sp.mesh);
-        sparks.splice(i, 1);
+    for (let i = rockets.length - 1; i >= 0; i--) {
+      const rk = rockets[i];
+      if (rk.delay > 0) {
+        rk.delay -= dt;
+        continue;
+      }
+      rk.mesh.position.y += rk.vy * dt;
+      rk.mesh.position.x += rk.vx * dt;
+      if (rk.mesh.position.y >= rk.targetY) {
+        spawnBurst(rk.mesh.position.x, rk.mesh.position.y, rk.mesh.position.z, rk.color);
+        scene.remove(rk.mesh);
+        rockets.splice(i, 1);
+      }
+    }
+
+    for (let i = bursts.length - 1; i >= 0; i--) {
+      const b = bursts[i];
+      b.life -= dt;
+      const t = Math.max(0, b.life / b.maxLife);
+      const arr = b.geo.attributes.position.array;
+      const drag = Math.pow(0.38, dt);
+      for (let j = 0; j < b.count; j++) {
+        b.vel[j * 3] *= drag;
+        b.vel[j * 3 + 1] = b.vel[j * 3 + 1] * drag - 4.8 * dt;
+        b.vel[j * 3 + 2] *= drag;
+        arr[j * 3] += b.vel[j * 3] * dt;
+        arr[j * 3 + 1] += b.vel[j * 3 + 1] * dt;
+        arr[j * 3 + 2] += b.vel[j * 3 + 2] * dt;
+      }
+      b.geo.attributes.position.needsUpdate = true;
+      b.mat.opacity = t * t;
+      b.flashLight.intensity = t > 0.7 ? (t - 0.7) * 11 : 0;
+      if (b.life <= 0) {
+        scene.remove(b.pts);
+        scene.remove(b.flashLight);
+        b.geo.dispose();
+        b.mat.dispose();
+        bursts.splice(i, 1);
       }
     }
 
