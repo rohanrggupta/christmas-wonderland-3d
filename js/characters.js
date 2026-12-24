@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadGlbModel, DEFAULT_GLB_URLS } from './glbLoader.js';
+import { loadGlbModel, DEFAULT_GLB_URLS } from './glbLoader.js?v=7';
 
 function createDetailedPerson({
   coatColor,
