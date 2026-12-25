@@ -1,26 +1,26 @@
 import * as THREE from 'three';
-import { createWorld } from './world.js?v=14';
-import { createCouple, createBmwM5, createSantaSleigh } from './characters.js?v=14';
-import { createStationsAndMuseum } from './stations.js?v=14';
-import { createAudioEngine } from './audio.js?v=14';
+import { createWorld } from './world.js?v=15';
+import { createCouple, createBmwM5, createSantaSleigh } from './characters.js?v=15';
+import { createStationsAndMuseum } from './stations.js?v=15';
+import { createAudioEngine } from './audio.js?v=15';
 
 const STORAGE_KEY = 'christmas_wonderland_custom_v1';
 
 const defaultConfig = () => ({
-  partner: 'Aanya',
-  sender: 'Kabir',
-  introTitle: 'A Christmas surprise for Aanya',
+  partner: 'Anchal',
+  sender: 'Rohan',
+  introTitle: 'A Christmas surprise for Anchal',
   introSub:
     'Turn your sound on and watch the story, or take control: walk them around, find the 7 glowing circles, and explore the Museum of Us.',
   letter:
     "Every snowy street, every twinkling light, and every quiet winter night feels warmer with you by my side.\n\nThank you for filling my year with laughter, late-night talks, and the kind of magic that makes even the coldest December feel like home.\n\nHere's to many more Christmases together.",
   stationMessages: {
-    photo: 'Say cheese! 📸',
-    love: 'Dance with me, Aanya! ❤️',
-    stars: 'Make a wish, Aanya… 🌠',
+    photo: 'Say cheese, Anchal & Rohan! 📸',
+    love: 'Dance with me, Anchal! ❤️',
+    stars: 'Make a wish, Anchal… 🌠',
     lanterns: 'Make a wish and let it fly… 🏮',
-    santa: 'Ho ho ho! Santa brought a gift for Aanya! 🎅',
-    fireworks: 'Crackers for Aanya & Kabir! 🎆',
+    santa: 'Ho ho ho! Santa brought a gift for Anchal! 🎅',
+    fireworks: 'Crackers for Anchal & Rohan! 🎆',
     museum: 'Welcome to the Museum of Us 🖼️',
   },
   museumPhotos: [
@@ -77,7 +77,7 @@ async function loadSharedGiftIfPresent() {
       const shared = JSON.parse(json);
       Object.assign(config, shared);
     } else {
-      const res = await fetch('./gift-config.json', { cache: 'no-store' });
+      const res = await fetch('./gift-config.json?v=15', { cache: 'no-store' });
       if (res.ok) {
         const baked = await res.json();
         Object.assign(config, baked);
