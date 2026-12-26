@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { createWorld } from './world.js?v=15';
-import { createCouple, createBmwM5, createSantaSleigh } from './characters.js?v=15';
-import { createStationsAndMuseum } from './stations.js?v=15';
-import { createAudioEngine } from './audio.js?v=15';
+import { createWorld } from './world.js?v=16';
+import { createCouple, createBmwM5, createSantaSleigh } from './characters.js?v=16';
+import { createStationsAndMuseum } from './stations.js?v=16';
+import { createAudioEngine } from './audio.js?v=16';
 
 const STORAGE_KEY = 'christmas_wonderland_custom_v1';
 
@@ -40,6 +40,7 @@ const defaultConfig = () => ({
 
 function loadSavedConfig() {
   const base = defaultConfig();
+  if (!isOwnerEditMode) return base;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return base;
@@ -57,9 +58,8 @@ function loadSavedConfig() {
   }
 }
 
-const config = loadSavedConfig();
-
 const isOwnerEditMode = new URLSearchParams(window.location.search).get('edit') === '1';
+const config = loadSavedConfig();
 
 // Hide edit controls synchronously unless ?edit=1 is present
 if (!isOwnerEditMode) {
@@ -77,7 +77,7 @@ async function loadSharedGiftIfPresent() {
       const shared = JSON.parse(json);
       Object.assign(config, shared);
     } else {
-      const res = await fetch('./gift-config.json?v=15', { cache: 'no-store' });
+      const res = await fetch('./gift-config.json?v=16', { cache: 'no-store' });
       if (res.ok) {
         const baked = await res.json();
         Object.assign(config, baked);
@@ -621,8 +621,8 @@ document.getElementById('bResetCust').addEventListener('click', () => {
 
 function collectFormIntoConfig() {
   const prevPartner = config.partner;
-  config.partner = document.getElementById('inPartner').value.trim() || 'Aanya';
-  config.sender = document.getElementById('inSender').value.trim() || 'Kabir';
+  config.partner = document.getElementById('inPartner').value.trim() || 'Anchal';
+  config.sender = document.getElementById('inSender').value.trim() || 'Rohan';
 
   let nextIntro = document.getElementById('inIntroTitle').value.trim();
   if (!nextIntro || nextIntro === `A Christmas surprise for ${prevPartner}`) {
